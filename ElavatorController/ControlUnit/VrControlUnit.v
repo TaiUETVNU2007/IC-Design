@@ -1,5 +1,4 @@
 `include "../Vrparameter.v"
-
 module VrControlUnit #(
     parameter MIN_FLOOR = 0,
     parameter MAX_FLOOR = 3
@@ -20,9 +19,7 @@ module VrControlUnit #(
     output wire                             door_open,
     output wire                             door_close
 );
-
     wire [NUMBER_STATE - 1:0] next_state;
-
     VrNextStateLogic #(
         .MIN_FLOOR(MIN_FLOOR),
         .MAX_FLOOR(MAX_FLOOR)

@@ -26,7 +26,7 @@ module VrMPY8x8_tb ();
     end
 
     initial begin
-        // Thiết lập dump waveform (nếu cần xem dạng sóng trên GTKWave/ModelSim)
+        // Thiết lập dump waveform (nếu cần xem dạng sóng trên GTKWave)
         $dumpfile("wave.vcd");
         $dumpvars(0, VrMPY8x8_tb);
 
@@ -36,11 +36,7 @@ module VrMPY8x8_tb ();
         INP = 0;
         total_tests = 0;
         pass_count  = 0;
-
-        $display("==========================================================");
-        $display("   BAT DAU KIEM THU BO NHAN 8x8 SHIFT-AND-ADD MULTIPLIER   ");
-        $display("==========================================================");
-
+        $display("BAT DAU KIEM THU BO NHAN 8x8 SHIFT-AND-ADD MULTIPLIER");
         #115;
         RST = 0; // Giải phóng Reset
 
@@ -78,12 +74,8 @@ module VrMPY8x8_tb ();
                 $display("... Da vuot qua %0d / 65536 test cases ...", total_tests);
             end
         end
-
-        $display("==========================================================");
-        $display("   KET QUA: DA VUOT QUA TAT CA %0d / %0d TEST CASES!       ", pass_count, total_tests);
-        $display("   TRANG THAI: PASS 100%% HOAN HAO!                         ");
-        $display("==========================================================");
+        $display("done", pass_count, total_tests);
+        $display("Pass");
         $finish;
     end
-
 endmodule
