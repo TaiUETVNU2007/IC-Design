@@ -1,8 +1,6 @@
 // =============================================================================
 // ISA Package (Verilog-2001 Header) - Microcode opcode and flag definitions
 // =============================================================================
-`ifndef ISA_PKG_VH
-`define ISA_PKG_VH
 
     localparam INSTR_W = 128;
 
@@ -35,5 +33,3 @@
     localparam FLAG_CAUSAL_MASK = 4;
     localparam FLAG_ACCUMULATE  = 5;
     localparam FLAG_PINGPONG    = 6;
-
-`endif

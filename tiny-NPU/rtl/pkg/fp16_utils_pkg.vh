@@ -1,8 +1,6 @@
 // =============================================================================
 // FP16 Utils (Verilog-2001 Header) - FP32 to FP16 conversion function
 // =============================================================================
-`ifndef FP16_UTILS_PKG_VH
-`define FP16_UTILS_PKG_VH
 
     function [15:0] fp32_to_fp16;
         input [31:0] val;
@@ -65,5 +63,3 @@
             end
         end
     endfunction
-
-`endif

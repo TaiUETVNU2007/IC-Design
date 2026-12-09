@@ -2,8 +2,6 @@
 // NPU Package (Verilog-2001 Header) - Global parameters and utility functions
 // Include inside modules that use saturate_i8 / requantize / sat_add_i32.
 // =============================================================================
-`ifndef NPU_PKG_VH
-`define NPU_PKG_VH
 
     // =========================================================================
     // Data Widths & Configuration
@@ -55,7 +53,7 @@
         reg signed [63:0] rounded;
         reg signed [31:0] shifted;
         begin
-            product = {{32{acc[31]}}, acc} * {56'd0, scale};
+            product = $signed({{32{acc[31]}}, acc}) * $signed({56'd0, scale});
 
             // Round-to-nearest: add (1 << (shift-1)) before shifting
             if (shift > 8'd0)
@@ -74,7 +72,7 @@
         input signed [31:0] b;
         reg signed [32:0] sum;
         begin
-            sum = {a[31], a} + {b[31], b};
+            sum = $signed({a[31], a}) + $signed({b[31], b});
             if (sum > 33'sd2147483647)
                 sat_add_i32 = 32'sd2147483647;
             else if (sum < -33'sd2147483648)
@@ -83,5 +81,3 @@
                 sat_add_i32 = sum[31:0];
         end
     endfunction
-
-`endif
