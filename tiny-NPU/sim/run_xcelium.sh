@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # =============================================================================
 # Script chạy Simulation & mở SimVision trên Cadence Xcelium (Linux Server)
+# (Bản thuần Verilog-2001, giữ nguyên form & cách gọi như bản cũ)
 #
-# Cách dùng (đứng tại thư mục sim/ hoặc gốc gemm_cadence_sim/):
+# Cách dùng (đứng tại thư mục sim/ hoặc gốc tiny-NPU/):
 #   ./run_xcelium.sh              # Chạy cả 3 case (batch), in PASS/FAIL ra CMD + tạo waves.shm
 #   ./run_xcelium.sh all          # Giống trên (chạy cả 3 case)
 #   ./run_xcelium.sh 1            # Chỉ chạy Case 1 (4x4) ở chế độ batch
@@ -37,7 +38,7 @@ PLUSARGS=()
 GUI_ARGS=()
 
 if [ "$MODE" = "gui" ]; then
-    GUI_ARGS=(-gui)
+    GUI_ARGS=(-linedebug -gui)
     if [ "$SUBCASE" != "all" ]; then
         PLUSARGS=("+CASE=$SUBCASE")
     fi
@@ -47,7 +48,6 @@ fi
 
 XRUN_OPTS=(
     -64bit
-    -sv
     -clean
     -access +rwc
     -define CADENCE

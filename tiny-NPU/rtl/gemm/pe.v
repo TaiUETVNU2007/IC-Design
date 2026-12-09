@@ -1,12 +1,12 @@
 // =============================================================================
-// Processing Element for Systolic Array
+// Processing Element for Systolic Array — Pure Verilog-2001
 // Passes data east (a) and south (b) with 1-cycle delay
 // =============================================================================
 `default_nettype none
 
 module pe #(
-    parameter int DATA_W = 8,
-    parameter int ACC_W  = 32
+    parameter DATA_W = 8,
+    parameter ACC_W  = 32
 )(
     input  wire                        clk,
     input  wire                        rst_n,
@@ -17,34 +17,34 @@ module pe #(
     input  wire  signed [DATA_W-1:0]   a_in,
     input  wire  signed [DATA_W-1:0]   b_in,
     // INT8 data to east / south (delayed 1 cycle)
-    output logic signed [DATA_W-1:0]   a_out,
-    output logic signed [DATA_W-1:0]   b_out,
+    output reg   signed [DATA_W-1:0]   a_out,
+    output reg   signed [DATA_W-1:0]   b_out,
     // FP16 data from west / north
     input  wire  signed [15:0]         a_in_fp16,
     input  wire  signed [15:0]         b_in_fp16,
     // FP16 data to east / south (delayed 1 cycle)
-    output logic signed [15:0]         a_out_fp16,
-    output logic signed [15:0]         b_out_fp16,
-    // Accumulated result (INT32 for both modes)
-    output logic signed [ACC_W-1:0]    acc_out
+    output reg   signed [15:0]         a_out_fp16,
+    output reg   signed [15:0]         b_out_fp16,
+    // Accumulated result (INT32 / FP32)
+    output wire  signed [ACC_W-1:0]    acc_out
 );
 
-    // INT8 pass-through registers
-    always_ff @(posedge clk or negedge rst_n) begin
+    // INT8 pass-through shift registers
+    always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            a_out <= '0;
-            b_out <= '0;
+            a_out <= {DATA_W{1'b0}};
+            b_out <= {DATA_W{1'b0}};
         end else if (en) begin
             a_out <= a_in;
             b_out <= b_in;
         end
     end
 
-    // FP16 pass-through registers
-    always_ff @(posedge clk or negedge rst_n) begin
+    // FP16 pass-through shift registers
+    always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            a_out_fp16 <= '0;
-            b_out_fp16 <= '0;
+            a_out_fp16 <= 16'd0;
+            b_out_fp16 <= 16'd0;
         end else if (en) begin
             a_out_fp16 <= a_in_fp16;
             b_out_fp16 <= b_in_fp16;
@@ -52,7 +52,7 @@ module pe #(
     end
 
     // INT8 MAC unit
-    logic signed [ACC_W-1:0] int8_acc;
+    wire signed [ACC_W-1:0] int8_acc;
     mac_int8 #(
         .DATA_W (DATA_W),
         .ACC_W  (ACC_W)
@@ -67,7 +67,7 @@ module pe #(
     );
 
     // FP16 MAC unit
-    logic signed [ACC_W-1:0] fp16_acc;
+    wire [ACC_W-1:0] fp16_acc_u;
     mac_fp16 #(
         .DATA_W (16),
         .ACC_W  (ACC_W)
@@ -78,11 +78,11 @@ module pe #(
         .en        (en && dtype_fp16),
         .a_in      (a_in_fp16),
         .b_in      (b_in_fp16),
-        .acc_out   (fp16_acc)
+        .acc_out   (fp16_acc_u)
     );
 
     // Mux output based on dtype
-    assign acc_out = dtype_fp16 ? fp16_acc : int8_acc;
+    assign acc_out = dtype_fp16 ? $signed(fp16_acc_u) : int8_acc;
 
 endmodule
 
