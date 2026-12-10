@@ -1,0 +1,136 @@
+<mxfile host="app.diagrams.net" modified="2026-12-06T14:30:00.000Z" agent="Antigravity" version="24.7.17" type="device">
+  <diagram id="fsm-gemm-ctrl-int8" name="FSM_gemm_ctrl">
+    <mxGraphModel dx="1760" dy="980" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1760" pageHeight="980" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="title_01" value="State Diagram Chi Tiết - Máy Trạng Thái Hữu Hạn gemm_ctrl.sv (10 Trạng Thái, Chế Độ INT8)" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;fontFamily=Times New Roman;fontSize=17;fontColor=#000000;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="230" y="12" width="1300" height="42" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_rst" value="RESET&lt;br/&gt;rst_n = 0" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2;fontFamily=Times New Roman;fontSize=12;fontColor=#000000;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="30" y="143" width="90" height="48" as="geometry"/>
+        </mxCell>
+        <mxCell id="st_0" value="&lt;b&gt;[0] ST_IDLE&lt;/b&gt;&lt;hr size=&quot;1&quot;/&gt;busy = 0, done = 0&lt;br/&gt;Chờ xung cmd_valid == 1&lt;br/&gt;&lt;i&gt;(Host / Testbench giữ bus SRAM0)&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontFamily=Times New Roman;fontSize=12;fontColor=#000000;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="190" y="115" width="210" height="105" as="geometry"/>
+        </mxCell>
+        <mxCell id="st_1" value="&lt;b&gt;[1] ST_SETUP (1 clk)&lt;/b&gt;&lt;hr size=&quot;1&quot;/&gt;busy = 1 (Chiếm quyền bus SRAM0)&lt;br/&gt;m/n/k_tiles_r &amp;lt;= (r_M/N/K + 15) &amp;gt;&amp;gt; 4&lt;br/&gt;m_tile_r = n_tile_r = k_tile_r = 0" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontFamily=Times New Roman;fontSize=12;fontColor=#000000;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="515" y="115" width="250" height="105" as="geometry"/>
+        </mxCell>
+        <mxCell id="st_2" value="&lt;b&gt;[2] ST_TILE_SETUP (1 clk)&lt;/b&gt;&lt;hr size=&quot;1&quot;/&gt;m/n/k_eff &amp;lt;= min(16, *_remain_w)&lt;br/&gt;Tính a/b/c_tile_base trên SRAM0 (1D)&lt;br/&gt;Reset load / stream / store counters" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontFamily=Times New Roman;fontSize=12;fontColor=#000000;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="870" y="115" width="280" height="105" as="geometry"/>
+        </mxCell>
+        <mxCell id="st_3" value="&lt;b&gt;[3] ST_LOAD_A (2·m&lt;sub&gt;eff&lt;/sub&gt;·k&lt;sub&gt;eff&lt;/sub&gt; clk)&lt;/b&gt;&lt;hr size=&quot;1&quot;/&gt;load_phase=0: bật sram_rd_en=1 (phát addr)&lt;br/&gt;load_phase=1: buf_a[r][c] &amp;lt;= sram_rd_data&lt;br/&gt;Đọc tuần tự từng byte A từ SRAM0" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontFamily=Times New Roman;fontSize=12;fontColor=#000000;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="1280" y="115" width="320" height="110" as="geometry"/>
+        </mxCell>
+        <mxCell id="st_4" value="&lt;b&gt;[4] ST_LOAD_B (2·k&lt;sub&gt;eff&lt;/sub&gt;·n&lt;sub&gt;eff&lt;/sub&gt; clk)&lt;/b&gt;&lt;hr size=&quot;1&quot;/&gt;load_phase=0: phát addr B (đảo nếu transpose_b)&lt;br/&gt;load_phase=1: buf_b[r][c] &amp;lt;= sram_rd_data&lt;br/&gt;Nạp chuẩn layout [k][j] vào đệm buf_b" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontFamily=Times New Roman;fontSize=12;fontColor=#000000;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="1280" y="340" width="320" height="115" as="geometry"/>
+        </mxCell>
+        <mxCell id="st_5" value="&lt;b&gt;[5] ST_CLEAR (1 clk)&lt;/b&gt;&lt;hr size=&quot;1&quot;/&gt;sa_clear = 1 (xóa 256 acc_reg qua clear_d1)&lt;br/&gt;stream_cnt &amp;lt;= 0&lt;br/&gt;stream_total &amp;lt;= k&lt;sub&gt;eff&lt;/sub&gt; + m&lt;sub&gt;eff&lt;/sub&gt; + n&lt;sub&gt;eff&lt;/sub&gt; - 1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontFamily=Times New Roman;fontSize=12;fontColor=#000000;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="1280" y="545" width="320" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="st_6" value="&lt;b&gt;[6] ST_STREAM (k&lt;sub&gt;eff&lt;/sub&gt; + m&lt;sub&gt;eff&lt;/sub&gt; + n&lt;sub&gt;eff&lt;/sub&gt; clk)&lt;/b&gt;&lt;hr size=&quot;1&quot;/&gt;sa_en = 1; stream_cnt++&lt;br/&gt;Trái: sa_a_col[i] = buf_a[i][stream_cnt - i]&lt;br/&gt;Trên: sa_b_row[j] = buf_b[stream_cnt - j][j]&lt;br/&gt;Ép 0 khi ngoài biên [0..k&lt;sub&gt;eff&lt;/sub&gt;) hoặc i &amp;gt;= m&lt;sub&gt;eff&lt;/sub&gt;, j &amp;gt;= n&lt;sub&gt;eff&lt;/sub&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontFamily=Times New Roman;fontSize=12;fontColor=#000000;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="1250" y="735" width="350" height="130" as="geometry"/>
+        </mxCell>
+        <mxCell id="st_7" value="&lt;b&gt;[7] ST_STORE (m&lt;sub&gt;eff&lt;/sub&gt;·n&lt;sub&gt;eff&lt;/sub&gt; hoặc 2·m&lt;sub&gt;eff&lt;/sub&gt;·n&lt;sub&gt;eff&lt;/sub&gt; clk)&lt;/b&gt;&lt;hr size=&quot;1&quot;/&gt;Quét (store_row, store_col) trên sa_acc[16][16]:&lt;br/&gt;- !multi_k: requantize/saturate_i8 → ghi SRAM0 (1 clk/pt)&lt;br/&gt;- first_k_tile (kt=0): ghi mới sa_acc → ACC SRAM (1 clk/pt)&lt;br/&gt;- mid_k_tile: 2 pha đọc ACC + sa_acc → ghi ACC SRAM&lt;br/&gt;- last_k_tile: 2 pha đọc ACC + sa_acc → requant → ghi SRAM0" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontFamily=Times New Roman;fontSize=12;fontColor=#000000;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="675" y="715" width="450" height="170" as="geometry"/>
+        </mxCell>
+        <mxCell id="st_8" value="&lt;b&gt;[8] ST_TILE_NEXT (1 clk)&lt;/b&gt;&lt;hr size=&quot;1&quot;/&gt;Tăng chỉ số 3 vòng lặp lồng nhau:&lt;br/&gt;1. k_tile_r &amp;lt; k_tiles_r - 1 → k_tile_r++&lt;br/&gt;2. Else k=0; n_tile &amp;lt; n_tiles-1 → n_tile++&lt;br/&gt;3. Else n=0; m_tile &amp;lt; m_tiles-1 → m_tile++" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontFamily=Times New Roman;fontSize=12;fontColor=#000000;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="190" y="735" width="320" height="130" as="geometry"/>
+        </mxCell>
+        <mxCell id="st_9" value="&lt;b&gt;[9] ST_DONE (1 clk)&lt;/b&gt;&lt;hr size=&quot;1&quot;/&gt;done = 1 (xung 1 chu kỳ)&lt;br/&gt;busy = 1 (đợi thêm 1 clk sang IDLE)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontFamily=Times New Roman;fontSize=12;fontColor=#000000;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="190" y="380" width="210" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="note_01" value="&lt;b&gt;TÓM TẮT ĐIỀU KHIỂN &amp;amp; MÔ HÌNH CHU KỲ CLOCK (CHẾ ĐỘ INT8)&lt;/b&gt;&lt;hr size=&quot;1&quot;/&gt;&lt;b&gt;- Async Reset:&lt;/b&gt; Khi &lt;i&gt;rst_n == 0&lt;/i&gt; ở bất kỳ trạng thái nào → chuyển về &lt;b&gt;[0] ST_IDLE&lt;/b&gt;.&lt;br/&gt;&lt;b&gt;- Ngõ ra kiểu Moore:&lt;/b&gt; &lt;i&gt;busy = (state != ST_IDLE)&lt;/i&gt;; kết thúc &lt;b&gt;[9] ST_DONE&lt;/b&gt; hạ &lt;i&gt;busy = 0&lt;/i&gt; để nhả bus SRAM0.&lt;br/&gt;&lt;b&gt;- Thứ tự vòng lặp:&lt;/b&gt; Đặt &lt;i&gt;k_tile&lt;/i&gt; ở vòng trong cùng nên chỉ cần duy nhất &lt;b&gt;1 KB ACC SRAM&lt;/b&gt; (256 × 32-bit).&lt;br/&gt;&lt;b&gt;- Công thức tính số chu kỳ chính xác (Cycle-Exact Latency):&lt;/b&gt;&lt;br/&gt;  T&lt;sub&gt;tile&lt;/sub&gt; = 1 (TILE_SETUP) + 2·m&lt;sub&gt;eff&lt;/sub&gt;·k&lt;sub&gt;eff&lt;/sub&gt; (LOAD_A) + 2·k&lt;sub&gt;eff&lt;/sub&gt;·n&lt;sub&gt;eff&lt;/sub&gt; (LOAD_B) + 1 (CLEAR) + (k&lt;sub&gt;eff&lt;/sub&gt;+m&lt;sub&gt;eff&lt;/sub&gt;+n&lt;sub&gt;eff&lt;/sub&gt;) (STREAM) + T&lt;sub&gt;STORE&lt;/sub&gt; + 1 (TILE_NEXT)&lt;br/&gt;  &lt;i&gt;(với T&lt;sub&gt;STORE&lt;/sub&gt; = m&lt;sub&gt;eff&lt;/sub&gt;·n&lt;sub&gt;eff&lt;/sub&gt; khi !multi_k hoặc first_k; = 2·m&lt;sub&gt;eff&lt;/sub&gt;·n&lt;sub&gt;eff&lt;/sub&gt; khi mid_k / last_k)&lt;/i&gt;&lt;br/&gt;  T&lt;sub&gt;total&lt;/sub&gt; = 1 (SETUP) + ∑ T&lt;sub&gt;tile&lt;/sub&gt; + 1 (DONE) → &lt;b&gt;Case 1: 97 clk&lt;/b&gt; | &lt;b&gt;Case 2: 777 clk&lt;/b&gt; | &lt;b&gt;Case 3: 23.654 clk&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1;dashed=1;dashPattern=6 4;fontFamily=Times New Roman;fontSize=12;fontColor=#000000;align=left;verticalAlign=top;spacing=10;" vertex="1" parent="1">
+          <mxGeometry x="535" y="340" width="630" height="280" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_rst" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=classic;endFill=1;fontFamily=Times New Roman;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;align=center;verticalAlign=middle;" edge="1" parent="1" source="n_rst" target="st_0">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_0_1" value="cmd_valid == 1&lt;br/&gt;/ Chốt r_*" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=classic;endFill=1;fontFamily=Times New Roman;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;align=center;verticalAlign=middle;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="st_0" target="st_1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_1_2" value="1 clk" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=classic;endFill=1;fontFamily=Times New Roman;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;align=center;verticalAlign=middle;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="st_1" target="st_2">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_2_3" value="1 clk" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=classic;endFill=1;fontFamily=Times New Roman;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;align=center;verticalAlign=middle;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="st_2" target="st_3">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_3_4" value="load_phase &amp;amp;&amp;amp;&lt;br/&gt;row==m_eff-1 &amp;amp;&amp;amp; col==k_eff-1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=classic;endFill=1;fontFamily=Times New Roman;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;align=center;verticalAlign=middle;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="st_3" target="st_4">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_4_5" value="load_phase &amp;amp;&amp;amp;&lt;br/&gt;row==k_eff-1 &amp;amp;&amp;amp; col==n_eff-1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=classic;endFill=1;fontFamily=Times New Roman;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;align=center;verticalAlign=middle;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="st_4" target="st_5">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_5_6" value="1 clk" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=classic;endFill=1;fontFamily=Times New Roman;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;align=center;verticalAlign=middle;exitX=0.5;exitY=1;entryX=0.54;entryY=0;" edge="1" parent="1" source="st_5" target="st_6">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_6_7" value="stream_cnt ==&lt;br/&gt;stream_total" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=classic;endFill=1;fontFamily=Times New Roman;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;align=center;verticalAlign=middle;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="st_6" target="st_7">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_7_8" value="Hết (m_eff-1, n_eff-1)&lt;br/&gt;(và store_phase==1 nếu cần)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=classic;endFill=1;fontFamily=Times New Roman;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;align=center;verticalAlign=middle;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="st_7" target="st_8">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_8_9" value="Hết tất cả các tile&lt;br/&gt;(k, n, m đều chạm biên)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=classic;endFill=1;fontFamily=Times New Roman;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;align=center;verticalAlign=middle;exitX=0.33;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="1" source="st_8" target="st_9">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_9_0" value="1 clk&lt;br/&gt;(nhả busy = 0)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=classic;endFill=1;fontFamily=Times New Roman;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;align=center;verticalAlign=middle;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="1" source="st_9" target="st_0">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_8_2" value="Còn tile kế tiếp: (k &amp;lt; k_tiles-1) || (n &amp;lt; n_tiles-1) || (m &amp;lt; m_tiles-1)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=classic;endFill=1;fontFamily=Times New Roman;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;align=center;verticalAlign=middle;exitX=0.84;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="1" source="st_8" target="st_2">
+          <mxGeometry x="0.08" y="0" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="460" y="285"/>
+              <mxPoint x="1010" y="285"/>
+            </Array>
+            <mxPoint x="0" y="-14" as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_self_0" value="cmd_valid == 0" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=classic;endFill=1;fontFamily=Times New Roman;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;align=center;verticalAlign=middle;exitX=0.35;exitY=0;entryX=0.65;entryY=0;" edge="1" parent="1" source="st_0" target="st_0">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="264" y="75"/>
+              <mxPoint x="326" y="75"/>
+            </Array>
+            <mxPoint x="0" y="-12" as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_self_3" value="Chưa đủ (m_eff × k_eff) byte" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=classic;endFill=1;fontFamily=Times New Roman;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;align=center;verticalAlign=middle;exitX=0.38;exitY=0;entryX=0.62;entryY=0;" edge="1" parent="1" source="st_3" target="st_3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1402" y="72"/>
+              <mxPoint x="1478" y="72"/>
+            </Array>
+            <mxPoint x="0" y="-12" as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_self_4" value="Chưa đủ&lt;br/&gt;(k_eff × n_eff) byte" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=classic;endFill=1;fontFamily=Times New Roman;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;align=center;verticalAlign=middle;exitX=1;exitY=0.3;entryX=1;entryY=0.7;" edge="1" parent="1" source="st_4" target="st_4">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1655" y="375"/>
+              <mxPoint x="1655" y="421"/>
+            </Array>
+            <mxPoint x="42" y="0" as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_self_6" value="stream_cnt &amp;lt; stream_total" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=classic;endFill=1;fontFamily=Times New Roman;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;align=center;verticalAlign=middle;exitX=0.62;exitY=1;entryX=0.38;entryY=1;" edge="1" parent="1" source="st_6" target="st_6">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1467" y="912"/>
+              <mxPoint x="1383" y="912"/>
+            </Array>
+            <mxPoint x="0" y="12" as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_self_7" value="Chưa xong (m_eff × n_eff) hoặc store_phase == 0" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=classic;endFill=1;fontFamily=Times New Roman;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;align=center;verticalAlign=middle;exitX=0.59;exitY=1;entryX=0.41;entryY=1;" edge="1" parent="1" source="st_7" target="st_7">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="940" y="932"/>
+              <mxPoint x="860" y="932"/>
+            </Array>
+            <mxPoint x="0" y="12" as="offset"/>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
