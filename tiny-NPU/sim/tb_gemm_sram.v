@@ -51,13 +51,13 @@ module tb_gemm_sram;
     // =========================================================================
     // 3. Khai báo tín hiệu kết nối SRAM0, ACC SRAM, gemm_ctrl, systolic_array
     // =========================================================================
-    localparam SRAM0_DEPTH = 65536; // 64KB
-    localparam SRAM0_AW    = 16;
+    localparam SRAM0_DEPTH = 16384; // 16KB
+    localparam SRAM0_AW    = 14;
 
     // Địa chỉ phân vùng trong SRAM0
-    localparam [15:0] BASE_A = 16'h0000; // Vùng chứa ma trận A (16KB: 0x0000..0x3FFF)
-    localparam [15:0] BASE_B = 16'h4000; // Vùng chứa ma trận B (16KB: 0x4000..0x7FFF)
-    localparam [15:0] BASE_C = 16'h8000; // Vùng chứa kết quả C (32KB: 0x8000..0xFFFF)
+    localparam [15:0] BASE_A = 16'h0000; // Vùng chứa ma trận A (4KB: 0x0000..0x0FFF)
+    localparam [15:0] BASE_B = 16'h1000; // Vùng chứa ma trận B (4KB: 0x1000..0x1FFF)
+    localparam [15:0] BASE_C = 16'h2000; // Vùng chứa kết quả C (8KB: 0x2000..0x3FFF)
 
     // Giao tiếp lệnh điều khiển vào gemm_ctrl
     reg         cmd_valid;
@@ -70,7 +70,7 @@ module tb_gemm_sram;
 
     // Giao tiếp gemm_ctrl <-> SRAM0
     wire        gm_rd_en, gm_wr_en;
-    wire [15:0] gm_rd_addr, gm_wr_addr;
+    wire [SRAM0_AW-1:0] gm_rd_addr, gm_wr_addr;
     wire [7:0]  gm_rd_data, gm_wr_data;
 
     // Giao tiếp Testbench <-> SRAM0 (chỉ kích hoạt khi gm_busy == 0)

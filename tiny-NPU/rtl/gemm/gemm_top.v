@@ -18,8 +18,8 @@ module gemm_top #(
     parameter ARRAY_N     = 16,
     parameter DATA_W      = 8,
     parameter ACC_W       = 32,
-    parameter SRAM0_DEPTH = 65536,
-    parameter SRAM0_AW    = 16
+    parameter SRAM0_DEPTH = 16384,   // 16 KB (was 64 KB)
+    parameter SRAM0_AW    = 14
 )(
     input  wire                   clk,
     input  wire                   rst_n,
@@ -87,7 +87,7 @@ module gemm_top #(
     wire [ARRAY_M*ARRAY_N*ACC_W-1:0]   sa_acc_flat;
     wire                               sa_acc_valid;
 
-    // 1. Main Scratchpad SRAM0 (64KB x 8-bit)
+    // 1. Main Scratchpad SRAM0 (16KB x 8-bit)
     sram_dp #(
         .DEPTH  (SRAM0_DEPTH),
         .WIDTH  (DATA_W),
@@ -160,11 +160,11 @@ module gemm_top #(
         .sa_clear           (sa_clear),
         .sa_en              (sa_en),
         .dtype_fp16         (sa_dtype_fp16),
-        .sa_a_col_flat      (sa_a_col_flat),
-        .sa_b_row_flat      (sa_b_row_flat),
-        .sa_a_col_fp16_flat (sa_a_col_fp16_flat),
-        .sa_b_row_fp16_flat (sa_b_row_fp16_flat),
-        .sa_acc_flat        (sa_acc_flat),
+        .sa_a_col           (sa_a_col_flat),
+        .sa_b_row           (sa_b_row_flat),
+        .sa_a_col_fp16      (sa_a_col_fp16_flat),
+        .sa_b_row_fp16      (sa_b_row_fp16_flat),
+        .sa_acc             (sa_acc_flat),
         .busy               (gm_busy),
         .done               (gm_done)
     );
@@ -181,11 +181,11 @@ module gemm_top #(
         .clear_acc       (sa_clear),
         .en              (sa_en),
         .dtype_fp16      (sa_dtype_fp16),
-        .a_col_flat      (sa_a_col_flat),
-        .b_row_flat      (sa_b_row_flat),
-        .a_col_fp16_flat (sa_a_col_fp16_flat),
-        .b_row_fp16_flat (sa_b_row_fp16_flat),
-        .acc_out_flat    (sa_acc_flat),
+        .a_col           (sa_a_col_flat),
+        .b_row           (sa_b_row_flat),
+        .a_col_fp16      (sa_a_col_fp16_flat),
+        .b_row_fp16      (sa_b_row_fp16_flat),
+        .acc_out         (sa_acc_flat),
         .acc_valid       (sa_acc_valid)
     );
 

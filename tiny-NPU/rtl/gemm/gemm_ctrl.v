@@ -18,7 +18,7 @@ module gemm_ctrl #(
 )(
     input  wire                              clk,
     input  wire                              rst_n,
-
+    // giao tiep giua cpu va IP core gemm
     // Command interface
     input  wire                              cmd_valid,
     input  wire  [15:0]                      cmd_src0,
@@ -30,12 +30,11 @@ module gemm_ctrl #(
     input  wire  [7:0]                       cmd_flags,
     input  wire  [15:0]                      cmd_imm,
     input  wire                              cmd_dtype,    // 0=INT8, 1=FP16
-
+    // giao tiep giua SRAM va gemm_ctrl
     // SRAM read port (one byte per cycle, 1-cycle read latency)
     output reg                               sram_rd_en,
     output reg   [SRAM_ADDR_W-1:0]           sram_rd_addr,
     input  wire  [DATA_W-1:0]                sram_rd_data,
-
     // SRAM write port (one byte per cycle, no latency)
     output reg                               sram_wr_en,
     output reg   [SRAM_ADDR_W-1:0]           sram_wr_addr,
@@ -48,12 +47,15 @@ module gemm_ctrl #(
     output reg                               acc_wr_en,
     output reg   [7:0]                       acc_wr_addr,
     output reg   signed [ACC_W-1:0]          acc_wr_data,
-
+    // khi su dung verilog 2001 , phai dai phang sang day 1D 
     // Systolic array interface (packed Verilog-2001 ports keeping original names)
     output reg                               sa_clear,
     output reg                               sa_en,
+    // sa_a_col , sa_a_row khoảng 16x8 bit ( 16 byte tương đương 16 ô)
+    // sử dụng để đẩy data sang bên lề trái và lề trên 
     output reg   [ARRAY_M*DATA_W-1:0]        sa_a_col,
     output reg   [ARRAY_N*DATA_W-1:0]        sa_b_row,
+    // 256x32 bit của systoclic array , là input 
     input  wire  [ARRAY_M*ARRAY_N*ACC_W-1:0] sa_acc,
 
     // FP16 systolic array interface
@@ -126,10 +128,7 @@ module gemm_ctrl #(
     reg        load_byte;  // 0=low byte, 1=high byte (FP16 mode)
     reg        store_byte; // 0=low byte, 1=high byte (FP16 store)
     reg [7:0]  lo_byte;    // temp storage for low byte during FP16 load
-
-    // =========================================================================
     // Counters
-    // =========================================================================
     reg [4:0]  load_row, load_col;  // row/col for LOAD_A and LOAD_B
     reg        load_phase;          // 0=issue read, 1=capture data
     reg [5:0]  stream_cnt;          // streaming cycle counter
@@ -508,17 +507,26 @@ module gemm_ctrl #(
 
                 ST_SETUP: begin
                     // Compute tile counts (8-bit supports up to 255 tiles = 4080 dim)
+                    // max , min
                     m_tiles_r <= m_tiles_calc[7:0];
                     n_tiles_r <= n_tiles_calc[7:0];
                     k_tiles_r <= k_tiles_calc[7:0];
                     // Reset tile counters
+                    // reset để đếm 
                     m_tile_r  <= 8'd0;
                     n_tile_r  <= 8'd0;
                     k_tile_r  <= 8'd0;
                 end
-
+                // wire [15:0] m_remain_w   = r_M - {8'b0, m_tile_r} * 16'd16;
+                // wire [15:0] m_remain_w   = r_M - {8'b0, m_tile_r} * 16'd16;
+    // wire [15:0] n_remain_w   = r_N - {8'b0, n_tile_r} * 16'd16;
+    // wire [15:0] k_remain_w   = r_K - {8'b0, k_tile_r} * 16'd16;
+    // wire [15:0] m_tiles_calc = (r_M + 16'd15) >> 4;
+    // wire [15:0] n_tiles_calc = (r_N + 16'd15) >> 4;
+    // wire [15:0] k_tiles_calc = (r_K + 16'd15) >> 4;
                 ST_TILE_SETUP: begin
                     // Compute per-tile effective dimensions
+                    // tính m_eff tại mỗi một ma trận khối đi vào
                     m_eff <= (m_remain_w < 16'd16) ? m_remain_w[4:0] : 5'd16;
                     n_eff <= (n_remain_w < 16'd16) ? n_remain_w[4:0] : 5'd16;
                     k_eff <= (k_remain_w < 16'd16) ? k_remain_w[4:0] : 5'd16;
