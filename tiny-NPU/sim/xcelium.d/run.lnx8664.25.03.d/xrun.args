@@ -1,0 +1,20 @@
+//
+// File created by:  xrun
+// Do not modify this file
+//
+-64bit
+-clean
+-access
++rwc
+-define
+CADENCE
+-define
+USE_SRAM_MACRO
+-timescale
+1ns/1ps
+-top
+tb_gemm_sram
+-f
+filelist_macro.f
+-l
+xrun_macro.log

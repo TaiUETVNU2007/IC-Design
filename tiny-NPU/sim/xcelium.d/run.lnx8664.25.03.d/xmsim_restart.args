@@ -1,0 +1,24 @@
+//
+// File created by:  xrun
+// Do not modify this file
+//
++incdir+../rtl/pkg
+-MESSAGES
++EMGRLOG
+xrun_macro.log
+-XLSTIME
+1797158383
+-XLKEEP
+-XLMODE
+./xcelium.d/run.lnx8664.25.03.d
+-RUNMODE
+-CDSLIB
+./xcelium.d/run.lnx8664.25.03.d/cds.lib
+-HDLVAR
+./xcelium.d/run.lnx8664.25.03.d/hdl.var
+-XLNAME
+xrun
+-XLVERSION
+"TOOL:	xrun(64)	25.03-s001"
+-XLNAME
+./xcelium.d/run.lnx8664.25.03.d/edu01_1696836

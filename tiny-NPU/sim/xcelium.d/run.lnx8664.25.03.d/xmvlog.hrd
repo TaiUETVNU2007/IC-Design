@@ -1,0 +1,10 @@
+//
+// File created by:  xrun
+// Do not modify this file
+//
+-DEFINE
+CADENCE
+-DEFINE
+USE_SRAM_MACRO
+-INCDIR
+../rtl/pkg

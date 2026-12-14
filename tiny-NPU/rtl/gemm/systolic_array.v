@@ -1,26 +1,20 @@
-// =============================================================================
-// MxN Systolic Array (default 16x16 = 256 MACs, parameterizable to 24x24)
-// Weight-stationary style: A flows east, B flows south
-// Supports INT8 and FP16 data types via dtype_fp16 select
-// (Verilog-2001 version: packed vector ports keeping original port names)
-// =============================================================================
-`default_nettype none
 
+`default_nettype none
 module systolic_array #(
     parameter M          = 16,   // rows (default 16, can override to 24)
     parameter N          = 16,   // cols (default 16, can override to 24)
     parameter DATA_W     = 8,
     parameter ACC_W      = 32,
-    parameter PIPE_STAGE = 32    // disabled for now (must be > max(M,N) to avoid A/B desync)
+    parameter PIPE_STAGE = 32   //?
 )(
     input  wire                        clk,
     input  wire                        rst_n,
     input  wire                        clear_acc,
-    input  wire                        en,
+    input  wire                        en,   // cho pehos của PE
     input  wire                        dtype_fp16,
     // INT8 input: one column of A per row, one row of B per column (packed)
-    input  wire  [M*DATA_W-1:0]        a_col,
-    input  wire  [N*DATA_W-1:0]        b_row,
+    input  wire  [M*DATA_W-1:0]        a_col, // 16 x8 bit đầu vào lề trái
+    input  wire  [N*DATA_W-1:0]        b_row, // 16x8 đầu vào lề trên 
     // FP16 input (packed)
     input  wire  [M*16-1:0]            a_col_fp16,
     input  wire  [N*16-1:0]            b_row_fp16,

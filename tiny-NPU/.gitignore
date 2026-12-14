@@ -1,0 +1,9 @@
+# Unpacked OpenRAM macro directories (committed as .zip archives due to >100MB LEF file limit on GitHub)
+/dpram_1rw_1r_256x8/
+/dpram_1rw_1r_4096x8/
+/sram_macros/dpram_1rw_1r_256x8/
+/sram_macros/dpram_1rw_1r_4096x8/
+
+# Editor & Python temp files
+__pycache__/
+*~

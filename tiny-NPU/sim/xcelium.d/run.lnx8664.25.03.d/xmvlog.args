@@ -1,0 +1,33 @@
+//
+// File created by:  xrun
+// Do not modify this file
+//
+-XLMODE
+./xcelium.d/run.lnx8664.25.03.d
+-RUNMODE
+-DEFINE
+CADENCE
+-DEFINE
+USE_SRAM_MACRO
+-INCDIR
+../rtl/pkg
+../sram_macros/dpram_1rw_1r_4096x8.v
+../sram_macros/dpram_1rw_1r_256x8.v
+../rtl/mem/sram_dp.v
+../rtl/gemm/mac_int8.v
+../rtl/gemm/mac_fp16.v
+../rtl/gemm/pe.v
+../rtl/gemm/systolic_array.v
+../rtl/gemm/gemm_ctrl.v
+tb_gemm_sram.v
+-CDSLIB
+./xcelium.d/run.lnx8664.25.03.d/cdsrun.lib
+-HDLVAR
+./xcelium.d/run.lnx8664.25.03.d/hdlrun.var
+-no_analogsolver
+-MESSAGES
+-UPDATE
+-XLLIBSTORE
+./xcelium.d/run.lnx8664.25.03.d/xllibs
+-ALLOWUNBOUND
+-hastop

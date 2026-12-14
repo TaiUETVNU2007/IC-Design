@@ -1,0 +1,9 @@
+1796821510 /home/userdata/k70D/taidnv_70d/tiny-NPU/rtl/gemm/mac_int8.v
+1796840594 /home/userdata/k70D/taidnv_70d/tiny-NPU/rtl/gemm/systolic_array.v
+1796840152 /home/userdata/k70D/taidnv_70d/tiny-NPU/rtl/gemm/mac_fp16.v
+1796821528 /home/userdata/k70D/taidnv_70d/tiny-NPU/rtl/gemm/pe.v
+1797037956 /home/userdata/k70D/taidnv_70d/tiny-NPU/sim/tb_gemm_sram.v
+1796965779 /home/userdata/k70D/taidnv_70d/tiny-NPU/rtl/gemm/gemm_ctrl.v
+1797158370 /home/userdata/k70D/taidnv_70d/tiny-NPU/rtl/mem/sram_dp.v
+1797032289 /home/userdata/k70D/taidnv_70d/tiny-NPU/sram_macros/dpram_1rw_1r_256x8.v
+1797040978 /home/userdata/k70D/taidnv_70d/tiny-NPU/sram_macros/dpram_1rw_1r_4096x8.v

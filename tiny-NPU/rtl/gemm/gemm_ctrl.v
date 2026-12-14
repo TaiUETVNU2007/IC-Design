@@ -1,14 +1,5 @@
-// =============================================================================
-// GEMM Controller - Tiled data flow for systolic array (Verilog-2001)
-// Loads A and B matrices from SRAM into internal buffers, then streams
-// staggered data into the systolic array and stores requantized results.
-// Supports M/N/K tiling for dimensions exceeding the 16x16 systolic array.
-// K-tiling uses an external ACC SRAM to accumulate int32 partial sums
-// across K-tiles before final requantization.
-// Supports INT8 and FP16 data types.
-// =============================================================================
-`default_nettype none
 
+`default_nettype none
 module gemm_ctrl #(
     parameter ARRAY_M     = 16,
     parameter ARRAY_N     = 16,
@@ -18,29 +9,28 @@ module gemm_ctrl #(
 )(
     input  wire                              clk,
     input  wire                              rst_n,
-    // giao tiep giua cpu va IP core gemm
-    // Command interface
+    // giao tiep giua CPU va IP core gemm
+    // Command interface 
     input  wire                              cmd_valid,
-    input  wire  [15:0]                      cmd_src0,
-    input  wire  [15:0]                      cmd_src1,
-    input  wire  [15:0]                      cmd_dst,
+    input  wire  [15:0]                      cmd_src0,  // địa chỉ gốc của mảng A
+    input  wire  [15:0]                      cmd_src1, // địa chỉ gốc của mảng B
+    input  wire  [15:0]                      cmd_dst, // địa chỉ gốc mảng C để đẩy data vào
+    // kich thuoc ma tran
     input  wire  [15:0]                      cmd_M,
     input  wire  [15:0]                      cmd_N,
     input  wire  [15:0]                      cmd_K,
     input  wire  [7:0]                       cmd_flags,
     input  wire  [15:0]                      cmd_imm,
     input  wire                              cmd_dtype,    // 0=INT8, 1=FP16
-    // giao tiep giua SRAM va gemm_ctrl
-    // SRAM read port (one byte per cycle, 1-cycle read latency)
+    // giao tiep giua SRAM va gemm_ctrl Port 0 để đọc 
     output reg                               sram_rd_en,
     output reg   [SRAM_ADDR_W-1:0]           sram_rd_addr,
     input  wire  [DATA_W-1:0]                sram_rd_data,
-    // SRAM write port (one byte per cycle, no latency)
+    // port 1 để ghi data 
     output reg                               sram_wr_en,
     output reg   [SRAM_ADDR_W-1:0]           sram_wr_addr,
     output reg   [DATA_W-1:0]                sram_wr_data,
-
-    // ACC SRAM interface (for K-tiling accumulation)
+    // các ctin hiệu , đi ra ngoài gửi tới accsram
     output reg                               acc_rd_en,
     output reg   [7:0]                       acc_rd_addr,
     input  wire  signed [ACC_W-1:0]          acc_rd_data,
@@ -48,33 +38,26 @@ module gemm_ctrl #(
     output reg   [7:0]                       acc_wr_addr,
     output reg   signed [ACC_W-1:0]          acc_wr_data,
     // khi su dung verilog 2001 , phai dai phang sang day 1D 
-    // Systolic array interface (packed Verilog-2001 ports keeping original names)
-    output reg                               sa_clear,
-    output reg                               sa_en,
-    // sa_a_col , sa_a_row khoảng 16x8 bit ( 16 byte tương đương 16 ô)
+    output reg                               sa_clear, // xóa data hiện có trong Systolic array
+    output reg                               sa_en, // cấp quyền sử dụng các khối PE trong Systolic array
+    // sa_a_col , sa_a_row khoảng 16x8 bit ( 16 byte tương đương 16 ô) 
     // sử dụng để đẩy data sang bên lề trái và lề trên 
     output reg   [ARRAY_M*DATA_W-1:0]        sa_a_col,
     output reg   [ARRAY_N*DATA_W-1:0]        sa_b_row,
-    // 256x32 bit của systoclic array , là input 
+    // 256x32 bit của systoclic array 
     input  wire  [ARRAY_M*ARRAY_N*ACC_W-1:0] sa_acc,
-
     // FP16 systolic array interface
     output wire                              dtype_fp16,
     output reg   [ARRAY_M*16-1:0]            sa_a_col_fp16,
     output reg   [ARRAY_N*16-1:0]            sa_b_row_fp16,
-
-    // Status
+    // để cấp quyền sử dụng bus SRAM và thông báo done 
     output reg                               busy,
     output reg                               done
 );
-
     `include "npu_pkg.vh"
     `include "isa_pkg.vh"
     `include "fp16_utils_pkg.vh"
-
-    // =========================================================================
-    // State machine
-    // =========================================================================
+    // state machine
     localparam [3:0]
         ST_IDLE       = 4'd0,
         ST_SETUP      = 4'd1,
@@ -86,92 +69,62 @@ module gemm_ctrl #(
         ST_STORE      = 4'd7,
         ST_TILE_NEXT  = 4'd8,
         ST_DONE       = 4'd9;
-
+    // các thanh ghi để lưu giá trị 
     reg [3:0] state, state_next;
-
-    // =========================================================================
-    // Registered command fields
-    // =========================================================================
     reg [15:0] r_src0, r_src1, r_dst;
     reg [15:0] r_M, r_N, r_K;
     reg        r_transpose_b;
     reg        r_do_requant;
     reg [7:0]  r_scale, r_shift;
-
-    // Effective dimensions for current tile (clamped to array size)
-    reg [4:0]  m_eff, n_eff, k_eff;
-
-    // =========================================================================
-    // Tile counters (optimized: widened from 4-bit to 8-bit to support dims >= 256)
-    // =========================================================================
-    reg [7:0]  m_tile_r, n_tile_r, k_tile_r;     // current tile indices
-    reg [7:0]  m_tiles_r, n_tiles_r, k_tiles_r;  // total tiles per dimension
-
-    // Tile base addresses (precomputed in ST_TILE_SETUP)
+    reg [4:0]  m_eff, n_eff, k_eff; // kích thước thực tế của ma trận khối hiện tại
+    reg [7:0]  m_tile_r, n_tile_r, k_tile_r;     // title hiện tại 
+    reg [7:0]  m_tiles_r, n_tiles_r, k_tiles_r;  // tổng title sau khi đã chia 16
+    // title base address của từng ma trận khối , tìm cái này trước rồi mới đi sâu vào từng ma trận
     reg [15:0] a_tile_base, b_tile_base, c_tile_base;
-
-    // Store phase for 2-phase ACC read-modify-write
+    // sử dụng trong ST STORE lưu trạng thái
     reg        store_phase;
-
-    // =========================================================================
-    // Internal buffers: A[ARRAY_M][ARRAY_N], B[ARRAY_N][ARRAY_N] (flattened 1D)
-    // =========================================================================
+    // 2 thanh ghi nạp 2 ma trận khối từ SRAM vào gemm_ctrl
     reg signed [DATA_W-1:0] buf_a [0:ARRAY_M*ARRAY_N-1];
     reg signed [DATA_W-1:0] buf_b [0:ARRAY_N*ARRAY_N-1];
-
     // FP16 buffers
     reg signed [15:0] buf_a_fp16 [0:ARRAY_M*ARRAY_N-1];
     reg signed [15:0] buf_b_fp16 [0:ARRAY_N*ARRAY_N-1];
-
     // FP16 mode register
     reg        r_dtype;    // 0=INT8, 1=FP16
     reg        load_byte;  // 0=low byte, 1=high byte (FP16 mode)
     reg        store_byte; // 0=low byte, 1=high byte (FP16 store)
     reg [7:0]  lo_byte;    // temp storage for low byte during FP16 load
     // Counters
-    reg [4:0]  load_row, load_col;  // row/col for LOAD_A and LOAD_B
-    reg        load_phase;          // 0=issue read, 1=capture data
-    reg [5:0]  stream_cnt;          // streaming cycle counter
-    reg [5:0]  stream_total;        // k_eff + m_eff + n_eff - 1
-    reg [4:0]  store_row, store_col;
-
-    // =========================================================================
-    // State register
-    // =========================================================================
+    reg [4:0]  load_row, load_col;  // load dòng và cột của ma trận khối đc chọn từ A và B (16x16) vào buffer 
+    reg        load_phase;          // 0 là gửi addr , 1 là lấy data
+    reg [5:0]  stream_cnt;          // bit đếm
+    reg [5:0]  stream_total;        // k_eff + m_eff + n_eff - 1 tổng số lần phải đếm
+    reg [4:0]  store_row, store_col; // đây là load dòng và cột của ACC_SRAM
+    // State Memory
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n)
             state <= ST_IDLE;
         else
             state <= state_next;
     end
-
-    // =========================================================================
-    // Helper: does this GEMM need multi-K-tile accumulation?
-    // =========================================================================
+    // khối tính toán liên tục để xác định ST_STORE
     wire multi_k      = (k_tiles_r > 8'd1);
     wire last_k_tile  = (k_tile_r == k_tiles_r - 8'd1);
     wire first_k_tile = (k_tile_r == 8'd0);
-
-    // =========================================================================
     // Next-state logic
-    // =========================================================================
     always @(*) begin
         state_next = state;
-
         case (state)
             ST_IDLE: begin
                 if (cmd_valid)
                     state_next = ST_SETUP;
             end
-
             ST_SETUP: begin
                 state_next = ST_TILE_SETUP;
             end
-
             ST_TILE_SETUP: begin
                 state_next = ST_LOAD_A;
             end
-
             ST_LOAD_A: begin
                 if (r_dtype) begin
                     if (load_phase && load_byte && load_row == m_eff - 5'd1 && load_col == k_eff - 5'd1)
@@ -230,9 +183,7 @@ module gemm_ctrl #(
                     end
                 end
             end
-
             ST_TILE_NEXT: begin
-                // Advance tile counters: inner=k, middle=n, outer=m
                 if (k_tile_r < k_tiles_r - 8'd1)
                     state_next = ST_TILE_SETUP;
                 else if (n_tile_r < n_tiles_r - 8'd1)
@@ -250,26 +201,18 @@ module gemm_ctrl #(
             default: state_next = ST_IDLE;
         endcase
     end
-
-    // =========================================================================
     // ACC SRAM address & selected PE accumulator for current store element
-    // =========================================================================
     wire [7:0] acc_elem_addr = {3'b0, store_row} * {3'b0, n_eff} + {3'b0, store_col};
     wire [7:0] store_pe_idx  = {store_row[3:0], 4'b0} + {4'b0, store_col[3:0]};
     wire signed [ACC_W-1:0] cur_sa_acc = $signed(sa_acc[store_pe_idx*ACC_W +: ACC_W]);
-
     // Drive dtype_fp16 directly from registered r_dtype (avoids false combinational loop via sa_acc)
     assign dtype_fp16 = r_dtype;
-
-    // =========================================================================
-    // Output logic (active-low reset defaults)
-    // =========================================================================
     integer i, j;
     integer idx_a, idx_b;
     integer stream_cnt_i, m_eff_i, n_eff_i, k_eff_i;
     reg [15:0] fp16_val;
     reg [31:0] acc_sum;
-
+    // OUTPUT LOGIC 
     always @(*) begin
         // Defaults
         idx_a         = 0;
@@ -280,7 +223,6 @@ module gemm_ctrl #(
         k_eff_i       = k_eff;
         fp16_val      = 16'd0;
         acc_sum       = 32'd0;
-
         sram_rd_en    = 1'b0;
         sram_rd_addr  = {SRAM_ADDR_W{1'b0}};
         sram_wr_en    = 1'b0;
@@ -290,13 +232,11 @@ module gemm_ctrl #(
         sa_en         = 1'b0;
         busy          = (state != ST_IDLE);
         done          = 1'b0;
-
         acc_rd_en     = 1'b0;
         acc_rd_addr   = 8'd0;
         acc_wr_en     = 1'b0;
         acc_wr_addr   = 8'd0;
         acc_wr_data   = {ACC_W{1'b0}};
-
         sa_a_col      = {(ARRAY_M*DATA_W){1'b0}};
         sa_b_row      = {(ARRAY_N*DATA_W){1'b0}};
         sa_a_col_fp16 = {(ARRAY_M*16){1'b0}};
@@ -429,20 +369,15 @@ module gemm_ctrl #(
             default: ;
         endcase
     end
-
-    // Combinational helpers for remaining elements per dimension
+    // các mạch combitional tính toán phụ trợ cho ST_TITLE_SETUP , để xác định m/n/k eff tại từng thời điểm 
     wire [15:0] m_remain_w   = r_M - {8'b0, m_tile_r} * 16'd16;
     wire [15:0] n_remain_w   = r_N - {8'b0, n_tile_r} * 16'd16;
     wire [15:0] k_remain_w   = r_K - {8'b0, k_tile_r} * 16'd16;
     wire [15:0] m_tiles_calc = (r_M + 16'd15) >> 4;
     wire [15:0] n_tiles_calc = (r_N + 16'd15) >> 4;
     wire [15:0] k_tiles_calc = (r_K + 16'd15) >> 4;
-
-    // =========================================================================
-    // Sequential: command capture, tile setup, counters, buffer loading
-    // =========================================================================
     integer rst_idx;
-
+    // các register này được thay đổi , đây là khối cập nhật trạng thái , và bộ đếm 
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             r_src0        <= 16'd0;
@@ -506,34 +441,21 @@ module gemm_ctrl #(
                 end
 
                 ST_SETUP: begin
-                    // Compute tile counts (8-bit supports up to 255 tiles = 4080 dim)
-                    // max , min
+                    // cập nhật 1 lần
                     m_tiles_r <= m_tiles_calc[7:0];
                     n_tiles_r <= n_tiles_calc[7:0];
                     k_tiles_r <= k_tiles_calc[7:0];
-                    // Reset tile counters
-                    // reset để đếm 
+                    // cập nhập chỉ số của ma trận khối A,B cần đưa vào buffer 
                     m_tile_r  <= 8'd0;
                     n_tile_r  <= 8'd0;
                     k_tile_r  <= 8'd0;
                 end
-                // wire [15:0] m_remain_w   = r_M - {8'b0, m_tile_r} * 16'd16;
-                // wire [15:0] m_remain_w   = r_M - {8'b0, m_tile_r} * 16'd16;
-    // wire [15:0] n_remain_w   = r_N - {8'b0, n_tile_r} * 16'd16;
-    // wire [15:0] k_remain_w   = r_K - {8'b0, k_tile_r} * 16'd16;
-    // wire [15:0] m_tiles_calc = (r_M + 16'd15) >> 4;
-    // wire [15:0] n_tiles_calc = (r_N + 16'd15) >> 4;
-    // wire [15:0] k_tiles_calc = (r_K + 16'd15) >> 4;
                 ST_TILE_SETUP: begin
-                    // Compute per-tile effective dimensions
-                    // tính m_eff tại mỗi một ma trận khối đi vào
+                    // chỉ số hiệu dụng thực sự của từng data trong ma trân khối bên trong 
                     m_eff <= (m_remain_w < 16'd16) ? m_remain_w[4:0] : 5'd16;
                     n_eff <= (n_remain_w < 16'd16) ? n_remain_w[4:0] : 5'd16;
                     k_eff <= (k_remain_w < 16'd16) ? k_remain_w[4:0] : 5'd16;
-
-                    // Compute tile base addresses
                     if (r_dtype) begin
-                        // FP16: 2 bytes per element
                         a_tile_base <= r_src0 + ({4'b0, m_tile_r, 4'b0} * (r_K << 1)) + ({4'b0, k_tile_r, 4'b0} << 1);
 
                         if (r_transpose_b)
@@ -543,9 +465,8 @@ module gemm_ctrl #(
 
                         c_tile_base <= r_dst + ({4'b0, m_tile_r, 4'b0} * (r_N << 1)) + ({4'b0, n_tile_r, 4'b0} << 1);
                     end else begin
-                        // INT8: 1 byte per element
+                        //  Bắt đầu tính địa chỉ ma trận khối A và B gốc trước 
                         a_tile_base <= r_src0 + {4'b0, m_tile_r, 4'b0} * r_K + {4'b0, k_tile_r, 4'b0};
-
                         if (r_transpose_b)
                             b_tile_base <= r_src1 + {4'b0, n_tile_r, 4'b0} * r_K + {4'b0, k_tile_r, 4'b0};
                         else
@@ -553,8 +474,7 @@ module gemm_ctrl #(
 
                         c_tile_base <= r_dst + {4'b0, m_tile_r, 4'b0} * r_N + {4'b0, n_tile_r, 4'b0};
                     end
-
-                    // Reset load/store counters
+                    // bắt đầu reset các register để lưu địa chỉ số lấy data 
                     load_row    <= 5'd0;
                     load_col    <= 5'd0;
                     load_phase  <= 1'b0;
@@ -566,7 +486,6 @@ module gemm_ctrl #(
                     store_phase <= 1'b0;
                     store_byte  <= 1'b0;
                 end
-
                 ST_LOAD_A: begin
                     if (!load_phase) begin
                         load_phase <= 1'b1;

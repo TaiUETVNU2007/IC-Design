@@ -1,0 +1,6 @@
+../rtl/pkg/npu_pkg.vh
+/home/userdata/k70D/taidnv_70d/tiny-NPU/rtl/pkg/npu_pkg.vh
+../rtl/pkg/isa_pkg.vh
+/home/userdata/k70D/taidnv_70d/tiny-NPU/rtl/pkg/isa_pkg.vh
+../rtl/pkg/fp16_utils_pkg.vh
+/home/userdata/k70D/taidnv_70d/tiny-NPU/rtl/pkg/fp16_utils_pkg.vh

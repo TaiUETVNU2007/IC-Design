@@ -1,0 +1,2 @@
+#e1(13Dec2026:05:39:43): source ./xcelium.d/env.d/env.history.13Dec2026_05_39_43
+s1(13Dec2026:05:39:43):  xrun -64bit -clean -access +rwc -define CADENCE -define USE_SRAM_MACRO -timescale 1ns/1ps -top tb_gemm_sram -f filelist_macro.f -l xrun_macro.log 

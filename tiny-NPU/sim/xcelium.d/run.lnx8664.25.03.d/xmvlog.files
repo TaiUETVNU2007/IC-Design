@@ -1,0 +1,13 @@
+//
+// File created by:  xrun
+// Do not modify this file
+//
+/home/userdata/k70D/taidnv_70d/tiny-NPU/sram_macros/dpram_1rw_1r_4096x8.v
+/home/userdata/k70D/taidnv_70d/tiny-NPU/sram_macros/dpram_1rw_1r_256x8.v
+/home/userdata/k70D/taidnv_70d/tiny-NPU/rtl/mem/sram_dp.v
+/home/userdata/k70D/taidnv_70d/tiny-NPU/rtl/gemm/mac_int8.v
+/home/userdata/k70D/taidnv_70d/tiny-NPU/rtl/gemm/mac_fp16.v
+/home/userdata/k70D/taidnv_70d/tiny-NPU/rtl/gemm/pe.v
+/home/userdata/k70D/taidnv_70d/tiny-NPU/rtl/gemm/systolic_array.v
+/home/userdata/k70D/taidnv_70d/tiny-NPU/rtl/gemm/gemm_ctrl.v
+/home/userdata/k70D/taidnv_70d/tiny-NPU/sim/tb_gemm_sram.v

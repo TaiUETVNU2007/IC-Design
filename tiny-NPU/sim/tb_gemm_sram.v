@@ -80,11 +80,11 @@ module tb_gemm_sram;
     wire [7:0]  sram0_dout_a;
 
     // Bộ ghép kênh (Mux) cổng truy cập SRAM0
-    reg         sram0_en_a;
-    reg  [15:0] sram0_addr_a;
-    reg         sram0_en_b, sram0_we_b;
-    reg  [15:0] sram0_addr_b;
-    reg  [7:0]  sram0_din_b;
+    reg                 sram0_en_a;
+    reg  [SRAM0_AW-1:0] sram0_addr_a;
+    reg                 sram0_en_b, sram0_we_b;
+    reg  [SRAM0_AW-1:0] sram0_addr_b;
+    reg  [7:0]          sram0_din_b;
 
     always @(*) begin
         if (gm_busy) begin
@@ -96,10 +96,10 @@ module tb_gemm_sram;
             sram0_din_b  = gm_wr_data;
         end else begin
             sram0_en_a   = tb_rd_en;
-            sram0_addr_a = tb_rd_addr;
+            sram0_addr_a = tb_rd_addr[SRAM0_AW-1:0];
             sram0_en_b   = tb_wr_en;
             sram0_we_b   = tb_wr_en;
-            sram0_addr_b = tb_wr_addr;
+            sram0_addr_b = tb_wr_addr[SRAM0_AW-1:0];
             sram0_din_b  = tb_wr_data;
         end
     end
@@ -278,7 +278,9 @@ module tb_gemm_sram;
             tb_rd_en   = 1'b1;
             tb_rd_addr = addr;
             @(posedge clk);
-            #1;
+            // Chờ qua sườn âm + DELAY=3ns của model OpenRAM (vẫn nằm trong cùng chu kỳ đọc 10ns)
+            @(negedge clk);
+            #4;
             data       = sram0_dout_a;
             tb_rd_en   = 1'b0;
         end
